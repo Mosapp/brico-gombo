@@ -1,0 +1,266 @@
+<!-- 🔥 Firebase Test Form - Brico Gombo -->
+<!-- À intégrer dans index.html pour tester -->
+
+<div id="auth-container" style="max-width: 400px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+    
+    <!-- Formulaire de Login -->
+    <div id="login-section" style="display: block;">
+        <h2>🔐 Connexion</h2>
+        
+        <input 
+            id="email" 
+            type="email" 
+            placeholder="Email" 
+            style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <input 
+            id="password" 
+            type="password" 
+            placeholder="Mot de passe" 
+            style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <button 
+            id="login-btn" 
+            style="width: 100%; padding: 10px; background: #2D6A4F; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;"
+        >
+            Se connecter
+        </button>
+        
+        <p style="text-align: center; margin-top: 10px;">
+            <a href="#" onclick="toggleAuthForms(); return false;">Créer un compte</a>
+        </p>
+    </div>
+
+    <!-- Formulaire de Signup -->
+    <div id="signup-section" style="display: none;">
+        <h2>✍️ Inscription</h2>
+        
+        <input 
+            id="signup-name" 
+            type="text" 
+            placeholder="Votre nom" 
+            style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <input 
+            id="signup-email" 
+            type="email" 
+            placeholder="Email" 
+            style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <input 
+            id="signup-password" 
+            type="password" 
+            placeholder="Mot de passe (min. 6 caractères)" 
+            style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <button 
+            id="signup-btn" 
+            style="width: 100%; padding: 10px; background: #40916c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;"
+        >
+            S'inscrire
+        </button>
+        
+        <p style="text-align: center; margin-top: 10px;">
+            <a href="#" onclick="toggleAuthForms(); return false;">Retour à la connexion</a>
+        </p>
+    </div>
+
+</div>
+
+<!-- Section Dashboard (visible après connexion) -->
+<div id="dashboard" style="display: none; max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+    
+    <h2>🏠 Tableau de bord</h2>
+    
+    <p>Bienvenue, <strong id="user-email"></strong> !</p>
+    
+    <button 
+        id="logout-btn"
+        style="padding: 10px 20px; background: #d62828; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;"
+    >
+        Se déconnecter
+    </button>
+
+    <!-- Test Firestore -->
+    <div style="margin-top: 30px; padding: 20px; background: #f0f0f0; border-radius: 4px;">
+        <h3>📝 Test Artisans</h3>
+        
+        <button 
+            id="load-artisans-btn"
+            style="padding: 10px 20px; background: #2D6A4F; color: white; border: none; border-radius: 4px; cursor: pointer;"
+        >
+            Charger les artisans
+        </button>
+        
+        <div id="artisans-list" style="margin-top: 15px;"></div>
+    </div>
+
+    <!-- Test création de demande -->
+    <div style="margin-top: 30px; padding: 20px; background: #f0f0f0; border-radius: 4px;">
+        <h3>➕ Créer une demande</h3>
+        
+        <input 
+            id="request-title"
+            type="text"
+            placeholder="Titre de la demande"
+            style="width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        />
+        
+        <textarea 
+            id="request-description"
+            placeholder="Description du problème"
+            style="width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; height: 80px;"
+        ></textarea>
+        
+        <select 
+            id="request-specialty"
+            style="width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px;"
+        >
+            <option value="">Sélectionner un métier</option>
+            <option value="plombier">Plombier</option>
+            <option value="électricien">Électricien</option>
+            <option value="menuisier">Menuisier</option>
+            <option value="peintre">Peintre</option>
+            <option value="maçon">Maçon</option>
+        </select>
+        
+        <button 
+            id="create-request-btn"
+            style="width: 100%; padding: 10px; background: #40916c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px;"
+        >
+            Créer la demande
+        </button>
+    </div>
+
+</div>
+
+<!-- Messages de statut -->
+<div id="status-message" style="position: fixed; bottom: 20px; right: 20px; padding: 15px 20px; background: #2D6A4F; color: white; border-radius: 4px; display: none; z-index: 1000;"></div>
+
+<!-- Scripts de test -->
+<script type="module">
+    import { login, signup, logout, onAuthStateChanged, getCollection, addDocument } from './firebase-utils.js';
+
+    // UI Functions
+    function showStatus(message, type = 'info') {
+        const el = document.getElementById('status-message');
+        el.textContent = message;
+        el.style.background = type === 'error' ? '#d62828' : '#2D6A4F';
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    function toggleAuthForms() {
+        document.getElementById('login-section').style.display = 
+            document.getElementById('login-section').style.display === 'none' ? 'block' : 'none';
+        document.getElementById('signup-section').style.display = 
+            document.getElementById('signup-section').style.display === 'none' ? 'block' : 'none';
+    }
+
+    function showDashboard(user) {
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        document.getElementById('user-email').textContent = user.email;
+    }
+
+    function hideDashboard() {
+        document.getElementById('auth-container').style.display = 'block';
+        document.getElementById('dashboard').style.display = 'none';
+    }
+
+    // Event Listeners
+    document.getElementById('login-btn').addEventListener('click', async () => {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        try {
+            await login(email, password);
+            showStatus('✅ Connexion réussie', 'success');
+        } catch (error) {
+            showStatus('❌ ' + error.message, 'error');
+        }
+    });
+
+    document.getElementById('signup-btn').addEventListener('click', async () => {
+        const email = document.getElementById('signup-email').value;
+        const password = document.getElementById('signup-password').value;
+        try {
+            await signup(email, password);
+            showStatus('✅ Inscription réussie', 'success');
+            toggleAuthForms();
+        } catch (error) {
+            showStatus('❌ ' + error.message, 'error');
+        }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+        try {
+            await logout();
+            showStatus('✅ Déconnexion réussie', 'success');
+        } catch (error) {
+            showStatus('❌ ' + error.message, 'error');
+        }
+    });
+
+    document.getElementById('load-artisans-btn').addEventListener('click', async () => {
+        try {
+            const artisans = await getCollection('artisans');
+            const html = artisans.map(a => `
+                <div style="padding: 10px; background: white; margin: 10px 0; border-radius: 4px;">
+                    <strong>${a.name}</strong> - ${a.specialty}
+                    <p>⭐ ${a.rating || 0}/5 (${a.reviewCount || 0} avis)</p>
+                </div>
+            `).join('');
+            document.getElementById('artisans-list').innerHTML = html || '<p>Aucun artisan trouvé</p>';
+        } catch (error) {
+            showStatus('❌ ' + error.message, 'error');
+        }
+    });
+
+    document.getElementById('create-request-btn').addEventListener('click', async () => {
+        const title = document.getElementById('request-title').value;
+        const description = document.getElementById('request-description').value;
+        const specialty = document.getElementById('request-specialty').value;
+
+        if (!title || !description || !specialty) {
+            showStatus('⚠️ Remplissez tous les champs', 'error');
+            return;
+        }
+
+        try {
+            const userId = firebase.auth().currentUser?.uid;
+            if (!userId) throw new Error('Non connecté');
+
+            const requestId = await addDocument('requests', {
+                userId,
+                title,
+                description,
+                specialty,
+                status: 'open'
+            });
+
+            showStatus('✅ Demande créée : ' + requestId, 'success');
+            document.getElementById('request-title').value = '';
+            document.getElementById('request-description').value = '';
+            document.getElementById('request-specialty').value = '';
+        } catch (error) {
+            showStatus('❌ ' + error.message, 'error');
+        }
+    });
+
+    // Monitor auth state
+    onAuthStateChanged(user => {
+        if (user) {
+            showDashboard(user);
+        } else {
+            hideDashboard();
+        }
+    });
+
+    // Expose functions for HTML onclick handlers
+    window.toggleAuthForms = toggleAuthForms;
+</script>

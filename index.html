@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BricoGombo">
+    <meta name="theme-color" content="#2D6A4F">
+    <meta name="description"
+        content="Trouvez l'artisan qu'il vous faut à Abidjan — plombier, électricien, menuisier, peintre et plus.">
+
+    <title>Brico Gombo</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <!-- Apple icons -->
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-96.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap"
+        rel="stylesheet">
+
+    <!-- Firebase SDK (compat v9) - DÉJÀ CHARGÉ PLUS HAUT -->
+
+    <style>
+        /* ═══════════════════════════════════════
+   RESET & VARIABLES
+═══════════════════════════════════════ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg: #F5F1EA;
+            --card: #FFFFFF;
+            --green: #2D6A4F;
+            --green-light: #52B788;
+            --green-pale: #D8F3DC;
+            --orange: #E76F51;
+            --orange-pale: #FDE8E0;
+            --text: #1C1917;
+            --text-2: #57534E;
+            --text-3: #A8A29E;
+            --border: #E7E3DB;
+            --r-sm: 10px;
+            --r-md: 16px;
+            --r-lg: 22px;
+            --r-xl: 28px;
+            --shadow-sm: 0 1px 4px rgba(0, 0, 0, .06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, .10);
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bot: env(safe-area-inset-bottom, 0px);
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ═══════════════════════════════════════
+   SCREEN SYSTEM
+═══════════════════════════════════════ */
+        .screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform .35s cubic-bezier(.4, 0, .2, 1), opacity .35s ease;
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+            background: var(--bg);
+        }
+
+        .screen.active {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: all;
+            z-index: 10;
+        }
+
+        .screen.prev {
+            transform: translateX(-30px);
+            opacity: 0;
+        }
+
+        /* ═══════════════════════════════════════
+   SCROLLABLE CONTENT
+═══════════════════════════════════════ */
+        .scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
+
+        .scroll-area::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* ═══════════════════════════════════════
+   SPLASH SCREEN
+═══════════════════════════════════════ */
+        #splash {
+            background: var(--green);
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            transform: none;
+            opacity: 1;
+            pointer-events: all;
+            z-index: 100;
+            transition: opacity .5s ease, transform .5s ease;
+        }
+
+        #splash.hide {
+            opacity: 0;
+            transform: scale(1.04);
+            pointer-events: none;
+        }
+
+        .splash-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            animation: splashIn .6s ease both;
+        }
+
+        @keyframes splashIn {
+            from {
+                transform: translateY(24px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .splash-logo {
+            width: 88px;
+            height: 88px;
+            background: rgba(255, 255, 255, .15);
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border: 2px solid rgba(255, 255, 255, .2);
+            margin-bottom: 20px;
+        }
+
+        .splash-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 36px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+        }
+
+        .splash-sub {
+            color: rgba(255, 255, 255, .65);
+            font-size: 15px;
+            text-align: center;
+            max-width: 230px;
+            line-height: 1.5;
+            margin-bottom: 48px;
+        }
+
+        .splash-cta {
+            background: #fff;
+            color: var(--green);
+            border: none;
+            padding: 18px 48px;
+            border-radius: 50px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .15s;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+        }
+
+        .splash-cta:active {
+            transform: scale(.96);
+        }
+
+        .splash-version {
+            color: rgba(255, 255, 255, .3);
+            font-size: 12px;
+            margin-top: 28px;
+        }
+
+        /* ═══════════════════════════════════════
+   AUTH SCREEN
+═══════════════════════════════════════ */
+        .auth-hero {
+            background: var(--green);
+            padding: calc(var(--safe-top) + 40px) 24px 32px;
+            border-radius: 0 0 32px 32px;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .auth-hero::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 140px;
+            height: 140px;
+            background: var(--green-light);
+            border-radius: 50%;
+            opacity: .25;
+        }
+
+        .auth-hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: #fff;
+            position: relative;
+        }
+
+        .auth-hero p {
+            color: rgba(255, 255, 255, .7);
+            font-size: 14px;
+            margin-top: 4px;
+            position: relative;
+        }
+
+        .tab-bar {
+            display: flex;
+            margin: 20px 20px 0;
+            background: #fff;
+            border-radius: 50px;
+            padding: 4px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 11px;
+            border-radius: 46px;
+            border: none;
+            background: transparent;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-3);
+            cursor: pointer;
+            transition: all .25s;
+        }
+
+        .tab-btn.on {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .form-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-2);
+            letter-spacing: .4px;
+            text-transform: uppercase;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            padding: 14px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--r-md);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            background: #fff;
+            color: var(--text);
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 4px rgba(45, 106, 79, .1);
+        }
+
+        .field textarea {
+            resize: none;
+            height: 96px;
+            line-height: 1.5;
+        }
+
+        .field select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        .role-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .role-card {
+            flex: 1;
+            padding: 14px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--r-md);
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-2);
+            transition: all .2s;
+        }
+
+        .role-card .role-icon {
+            font-size: 24px;
+        }
+
+        .role-card.on {
+            border-color: var(--green);
+            background: #F0FAF5;
+            color: var(--green);
+        }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: var(--r-md);
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform .15s, opacity .15s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: scale(.97);
+            opacity: .9;
+        }
+
+        .btn-primary {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: var(--green);
+            border: 1.5px solid var(--green);
+        }
+
+        .btn-danger {
+            background: var(--orange);
+            color: #fff;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-2);
+            border: 1.5px solid var(--border);
+        }
+
+        .btn-sm {
+            padding: 10px 16px;
+            font-size: 13px;
+            border-radius: var(--r-sm);
+        }
+
+        .btn-loading {
+            opacity: .65;
+            pointer-events: none;
+        }
+
+        /* ═══════════════════════════════════════
+   HEADER COMMON
+═══════════════════════════════════════ */
+        .page-header {
+            background: var(--green);
+            padding: calc(var(--safe-top) + 44px) 20px 24px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-header::after {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -30px;
+            width: 150px;
+            height: 150px;
+            background: var(--green-light);
+            border-radius: 50%;
+            opacity: .2;
+        }
+
+        .page-header::before {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            right: 60px;
+            width: 90px;
+            height: 90px;
+            background: #fff;
+            border-radius: 50%;
+            opacity: .06;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .header-sub {
+            color: rgba(255, 255, 255, .65);
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .avatar-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--green-light);
+            border: 2px solid rgba(255, 255, 255, .3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .15);
+            border: none;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Search bar */
+        .search-wrap {
+            position: relative;
+            z-index: 1;
+            margin-top: 16px;
+        }
+
+        .search-bar {
+            background: #fff;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .search-bar input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            color: var(--text);
+            background: transparent;
+        }
+
+        .search-bar input::placeholder {
+            color: var(--text-3);
+        }
+
+        .search-icon {
+            color: var(--text-3);
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        /* ═══════════════════════════════════════
+   HOME — CATEGORY PILLS
+═══════════════════════════════════════ */
+        .section-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 20px 10px;
+        }
+
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .section-count {
+            font-size: 13px;
+            color: var(--text-3);
+        }
+
+        .cats-row {
+            display: flex;
+            gap: 8px;
+            padding: 0 20px 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .cats-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .cat-pill {
+            flex-shrink: 0;
+            padding: 9px 16px;
+            border-radius: 50px;
+            background: #fff;
+            border: 1.5px solid var(--border);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .cat-pill.on {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        /* ═══════════════════════════════════════
+   SERVICE CARDS
+═══════════════════════════════════════ */
+        .cards-list {
+            padding: 8px 20px 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .service-card {
+            background: #fff;
+            border-radius: var(--r-lg);
+            padding: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            gap: 14px;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .15s;
+            animation: fadeUp .3s ease both;
+        }
+
+        @keyframes fadeUp {
+            from {
+                transform: translateY(12px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .service-card:active {
+            transform: scale(.98);
+            box-shadow: var(--shadow-md);
+        }
+
+        .svc-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: var(--r-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .svc-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .svc-name {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .svc-cat {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-3);
+            margin: 3px 0;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+
+        .svc-desc {
+            font-size: 13px;
+            color: var(--text-2);
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .svc-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            cursor: pointer;
+            transition: transform .15s;
+        }
+
+        .icon-btn:active {
+            transform: scale(.88);
+        }
+
+        .icon-btn-green {
+            background: var(--green-pale);
+        }
+
+        .icon-btn-wa {
+            background: #E8F5E9;
+        }
+
+        /* ═══════════════════════════════════════
+   BOTTOM NAV
+═══════════════════════════════════════ */
+        .bottom-nav {
+            display: flex;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            padding: 8px 8px calc(8px + var(--safe-bot));
+            flex-shrink: 0;
+            position: relative;
+            z-index: 20;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            padding: 6px 4px;
+            border: none;
+            background: transparent;
+            transition: transform .15s;
+        }
+
+        .nav-item:active {
+            transform: scale(.9);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-3);
+        }
+
+        .nav-item.on .nav-label {
+            color: var(--green);
+        }
+
+        .nav-item.on .nav-dot {
+            display: block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--green);
+            margin-top: 2px;
+        }
+
+        .nav-dot {
+            display: none;
+        }
+
+        /* ═══════════════════════════════════════
+   ARTISAN DASHBOARD
+═══════════════════════════════════════ */
+        .stats-row {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px 0;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: #fff;
+            border-radius: var(--r-md);
+            padding: 16px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-num {
+            font-family: 'Syne', sans-serif;
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            color: var(--text-3);
+            margin-top: 3px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+
+        .stat-num.green {
+            color: var(--green);
+        }
+
+        .stat-num.orange {
+            color: var(--orange);
+        }
+
+        .my-card {
+            background: #fff;
+            border-radius: var(--r-lg);
+            padding: 16px;
+            border: 1px solid var(--border);
+            animation: fadeUp .3s ease both;
+        }
+
+        .my-card-head {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .my-card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .my-card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .my-card-info h3 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .my-card-info p {
+            font-size: 13px;
+            color: var(--text-2);
+            margin-top: 4px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .del-btn {
+            background: var(--orange-pale);
+            color: var(--orange);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-green {
+            background: var(--green-pale);
+            color: var(--green);
+        }
+
+        /* ═══════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════ */
+        .empty {
+            text-align: center;
+            padding: 56px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .empty-icon {
+            font-size: 52px;
+        }
+
+        .empty h3 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 17px;
+        }
+
+        .empty p {
+            font-size: 14px;
+            color: var(--text-3);
+            line-height: 1.6;
+            max-width: 240px;
+        }
+
+        /* ═══════════════════════════════════════
+   MODAL — SERVICE DETAIL
+═══════════════════════════════════════ */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .5);
+            z-index: 200;
+            display: flex;
+            align-items: flex-end;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .3s ease;
+        }
+
+        .overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: var(--card);
+            border-radius: 28px 28px 0 0;
+            width: 100%;
+            padding: 20px 22px calc(22px + var(--safe-bot));
+            max-height: 88vh;
+            overflow-y: auto;
+            transform: translateY(60px);
+            transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .overlay.open .modal {
+            transform: translateY(0);
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .modal-head {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            margin-bottom: 18px;
+        }
+
+        .modal-ava {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 14px 0;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            padding: 4px 0;
+        }
+
+        .info-row .lbl {
+            color: var(--text-3);
+            min-width: 80px;
+        }
+
+        .info-row .val {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .modal-desc {
+            font-size: 14px;
+            color: var(--text-2);
+            line-height: 1.65;
+            margin-bottom: 20px;
+        }
+
+        .cta-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .cta-btn {
+            flex: 1;
+            padding: 15px 10px;
+            border: none;
+            border-radius: var(--r-md);
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: transform .15s, opacity .15s;
+        }
+
+        .cta-btn:active {
+            transform: scale(.97);
+            opacity: .9;
+        }
+
+        .cta-green {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .cta-wa {
+            background: #25D366;
+            color: #fff;
+        }
+
+        /* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+        .toast {
+            position: fixed;
+            top: calc(var(--safe-top) + 16px);
+            left: 50%;
+            transform: translateX(-50%) translateY(-90px);
+            background: #1C1917;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 9999;
+            transition: transform .3s cubic-bezier(.4, 0, .2, 1);
+            white-space: nowrap;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: var(--green);
+        }
+
+        .toast.error {
+            background: #DC2626;
+        }
+
+        /* ═══════════════════════════════════════
+   PWA INSTALL BANNER
+═══════════════════════════════════════ */
+        .install-banner {
+            background: var(--green);
+            color: #fff;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 16px;
+            border-radius: var(--r-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .install-banner .install-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .install-banner .install-txt {
+            flex: 1;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .install-banner .install-txt strong {
+            font-family: 'Syne', sans-serif;
+            font-size: 14px;
+        }
+
+        .install-banner .install-btn {
+            background: #fff;
+            color: var(--green);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* ═══════════════════════════════════════
+   OFFLINE INDICATOR
+═══════════════════════════════════════ */
+        .offline-bar {
+            background: #DC2626;
+            color: #fff;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px;
+            display: none;
+        }
+
+        .offline-bar.show {
+            display: block;
+        }
+
+        /* Loader spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255, 255, 255, .3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════ OFFLINE BAR ═══════════════ -->
+    <div class="offline-bar" id="offlineBar">📡 Hors connexion — les données affichées peuvent être en cache</div>
+
+    <!-- ═══════════════ TOAST ═══════════════ -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ═══════════════════════════════════════════
+     SPLASH
+═══════════════════════════════════════════ -->
+    <div id="splash" class="screen">
+        <div class="splash-inner">
+            <div class="splash-logo">🔧</div>
+            <div class="splash-title">Brico Gombo</div>
+            <p class="splash-sub">Trouvez l'artisan qu'il vous faut à Abidjan, rapidement</p>
+            <button class="splash-cta" id="splashBtn">Commencer →</button>
+            <span class="splash-version">v1.0.0 — PWA</span>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     AUTH
+═══════════════════════════════════════════ -->
+    <div id="auth" class="screen">
+        <div class="auth-hero">
+            <h1>Bienvenue 👋</h1>
+            <p>Connectez-vous ou créez votre compte</p>
+        </div>
+
+        <div class="scroll-area">
+            <!-- Tabs -->
+            <div class="tab-bar" style="margin:20px 20px 0">
+                <button class="tab-btn on" id="tabLogin" onclick="switchTab('login')">Connexion</button>
+                <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">Inscription</button>
+            </div>
+
+            <!-- LOGIN -->
+            <div id="loginForm" class="form-body">
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="vous@email.com" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label>Mot de passe</label>
+                    <input type="password" id="loginPwd" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">
+                    Se connecter
+                </button>
+                <p style="text-align:center;font-size:13px;color:var(--text-3)">
+                    Pas encore de compte ? <span style="color:var(--green);font-weight:600;cursor:pointer"
+                        onclick="switchTab('register')">S'inscrire</span>
+                </p>
+            </div>
+
+            <!-- REGISTER -->
+            <div id="registerForm" class="form-body" style="display:none">
+                <div class="field">
+                    <label>Nom complet</label>
+                    <input type="text" id="regName" placeholder="Kouassi Jean" autocomplete="name">
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="vous@email.com" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label>Téléphone</label>
+                    <input type="tel" id="regTel" placeholder="+225 07 00 00 00 00" autocomplete="tel">
+                </div>
+                <div class="field">
+                    <label>Mot de passe</label>
+                    <input type="password" id="regPwd" placeholder="Min. 6 caractères" autocomplete="new-password">
+                </div>
+                <div class="field">
+                    <label>Je suis un</label>
+                    <div class="role-row">
+                        <button class="role-card on" id="roleClient" onclick="setRole('client')">
+                            <span class="role-icon">👤</span> Client
+                        </button>
+                        <button class="role-card" id="roleArtisan" onclick="setRole('artisan')">
+                            <span class="role-icon">🔧</span> Artisan
+                        </button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="registerBtn" onclick="doRegister()">
+                    Créer mon compte
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     HOME (CLIENT)
+═══════════════════════════════════════════ -->
+    <div id="home" class="screen">
+        <div class="page-header">
+            <div class="header-row">
+                <div>
+                    <div style="color:rgba(255,255,255,.65);font-size:13px">Bonjour 👋</div>
+                    <div class="header-title" id="homeUserName">Chargement...</div>
+                </div>
+                <div class="avatar-btn" id="homeAvatar" onclick="goProfile()">U</div>
+            </div>
+            <div class="search-wrap">
+                <div class="search-bar">
+                    <span class="search-icon">🔍</span>
+                    <input type="search" id="searchInput" placeholder="Plombier, électricien, maçon..."
+                        oninput="filterServices()" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <!-- PWA Install Banner (affiché si installable) -->
+        <div class="install-banner" id="installBanner" style="display:none">
+            <span class="install-icon">📲</span>
+            <div class="install-txt">
+                <strong>Installer l'application</strong><br>Accès rapide depuis l'écran d'accueil
+            </div>
+            <button class="install-btn" id="installBtn" onclick="installPWA()">Installer</button>
+        </div>
+
+        <div class="scroll-area">
+            <!-- Catégories -->
+            <div class="section-row">
+                <span class="section-label">Catégories</span>
+            </div>
+            <div class="cats-row" id="catsRow">
+                <div class="cat-pill on" onclick="filterCat('',this)">🏠 Tous</div>
+                <div class="cat-pill" onclick="filterCat('Plomberie',this)">🚿 Plomberie</div>
+                <div class="cat-pill" onclick="filterCat('Électricité',this)">⚡ Électricité</div>
+                <div class="cat-pill" onclick="filterCat('Menuiserie',this)">🪚 Menuiserie</div>
+                <div class="cat-pill" onclick="filterCat('Peinture',this)">🎨 Peinture</div>
+                <div class="cat-pill" onclick="filterCat('Climatisation',this)">❄️ Climatisation</div>
+                <div class="cat-pill" onclick="filterCat('Maçonnerie',this)">🧱 Maçonnerie</div>
+            </div>
+
+            <div class="section-row" style="padding-top:16px">
+                <span class="section-label">Artisans disponibles</span>
+                <span class="section-count" id="svcCount">—</span>
+            </div>
+            <div class="cards-list" id="servicesList"></div>
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-item on" onclick="showHome()">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Accueil</span>
+                <span class="nav-dot"></span>
+            </button>
+            <button class="nav-item" onclick="toast('Géolocalisation bientôt disponible','')">
+                <span class="nav-icon">📍</span>
+                <span class="nav-label">Carte</span>
+            </button>
+            <button class="nav-item" onclick="toast('Chat en temps réel — bientôt','')">
+                <span class="nav-icon">💬</span>
+                <span class="nav-label">Messages</span>
+            </button>
+            <button class="nav-item" onclick="goProfile()">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     ARTISAN DASHBOARD
+═══════════════════════════════════════════ -->
+    <div id="artisanDash" class="screen">
+        <div class="page-header">
+            <div class="header-row">
+                <div>
+                    <div style="color:rgba(255,255,255,.65);font-size:13px">Tableau de bord</div>
+                    <div class="header-title" id="artName">Artisan</div>
+                </div>
+                <div class="avatar-btn" id="artAvatar" onclick="goProfile()">A</div>
+            </div>
+        </div>
+
+        <div class="scroll-area">
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-num green" id="myCount">0</div>
+                    <div class="stat-lbl">Services publiés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num orange">★</div>
+                    <div class="stat-lbl">Notation (bientôt)</div>
+                </div>
+            </div>
+
+            <div class="section-row" style="padding-top:16px">
+                <span class="section-label">Mes services</span>
+                <button class="btn btn-primary btn-sm" style="width:auto;padding:8px 16px" onclick="goAddService()">+
+                    Ajouter</button>
+            </div>
+
+            <div style="padding:0 20px 100px" id="myList"></div>
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-item on" onclick="showScreen('artisanDash')">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Accueil</span>
+                <span class="nav-dot"></span>
+            </button>
+            <button class="nav-item" onclick="goAddService()">
+                <span class="nav-icon">➕</span>
+                <span class="nav-label">Ajouter</span>
+            </button>
+            <button class="nav-item" onclick="toast('Notifications — bientôt','')">
+                <span class="nav-icon">🔔</span>
+                <span class="nav-label">Alertes</span>
+            </button>
+            <button class="nav-item" onclick="goProfile()">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     ADD SERVICE
+═══════════════════════════════════════════ -->
+    <div id="addService" class="screen">
+        <div class="page-header">
+            <div class="header-row">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="header-title">Publier un service</div>
+                <div style="width:38px"></div>
+            </div>
+        </div>
+
+        <div class="scroll-area">
+            <div class="form-body">
+                <div class="field">
+                    <label>Titre du service</label>
+                    <input type="text" id="svcTitle" placeholder="ex : Plombier professionnel">
+                </div>
+                <div class="field">
+                    <label>Catégorie</label>
+                    <select id="svcCat">
+                        <option>Plomberie</option>
+                        <option>Électricité</option>
+                        <option>Menuiserie</option>
+                        <option>Peinture</option>
+                        <option>Climatisation</option>
+                        <option>Maçonnerie</option>
+                        <option>Autre</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Description</label>
+                    <textarea id="svcDesc"
+                        placeholder="Décrivez vos compétences, vos services et vos zones d'intervention..."></textarea>
+                </div>
+                <div class="field">
+                    <label>Téléphone de contact</label>
+                    <input type="tel" id="svcTel" placeholder="+225 07 00 00 00 00">
+                </div>
+                <button class="btn btn-primary" id="publishBtn" onclick="publishService()">
+                    Publier mon service ✓
+                </button>
+                <button class="btn btn-ghost" onclick="goBack()">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     PROFILE
+═══════════════════════════════════════════ -->
+    <div id="profile" class="screen">
+        <div class="page-header">
+            <div class="header-row">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <div class="header-title">Mon profil</div>
+                <div style="width:38px"></div>
+            </div>
+        </div>
+        <div class="scroll-area">
+            <div
+                style="padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;border-bottom:1px solid var(--border)">
+                <div style="width:72px;height:72px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:#fff"
+                    id="profileAva">U</div>
+                <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px" id="profileName">—</div>
+                <div id="profileBadge" class="badge badge-green">Client</div>
+            </div>
+            <div style="padding:20px;display:flex;flex-direction:column;gap:10px">
+                <div class="info-row"><span class="lbl">📧 Email</span><span class="val" id="profileEmail">—</span>
+                </div>
+                <div class="info-row"><span class="lbl">📞 Tél.</span><span class="val" id="profileTel">—</span></div>
+            </div>
+            <div style="padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+                <button class="btn btn-ghost" onclick="toast('Édition de profil — bientôt','')">✏️ Modifier le
+                    profil</button>
+                <button class="btn btn-danger" onclick="doLogout()">🚪 Se déconnecter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     SERVICE DETAIL MODAL
+═══════════════════════════════════════════ -->
+    <div class="overlay" id="detailOverlay" onclick="closeDetail(event)">
+        <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-head">
+                <div class="modal-ava" id="detAva"></div>
+                <div>
+                    <div class="modal-title" id="detName"></div>
+                    <div id="detBadge" class="badge badge-green" style="margin-top:6px"></div>
+                </div>
+            </div>
+            <div class="divider"></div>
+            <div class="info-row"><span class="lbl">📞 Tél.</span><span class="val" id="detTel"></span></div>
+            <div class="divider"></div>
+            <p class="modal-desc" id="detDesc"></p>
+            <div class="cta-row">
+                <button class="cta-btn cta-green" id="detCall">📞 Appeler</button>
+                <button class="cta-btn cta-wa" id="detWa">💬 WhatsApp</button>
+            </div>
+            <button class="btn btn-ghost" style="margin-top:10px" onclick="closeDetail()">Fermer</button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+     FIREBASE INITIALIZATION
+═══════════════════════════════════════════ -->
+    <script src="./firebase-init.js"></script>
+
+    <!-- ═══════════════════════════════════════════
+     APPLICATION CODE
+═══════════════════════════════════════════ -->
+    <script>
+        /* ─── STATE ─────────────────────────────────────── */
+
+        /* ─── STATE ─────────────────────────────────────── */
+        let currentUser = null;
+        let currentRole = 'client';
+        let activeScreen = 'splash';
+        let prevScreen = null;
+        let activeCat = '';
+        let allServices = [];
+        let myServices = [];
+        let deferredPrompt = null;
+
+        /* ─── DATA DEMO (fallback sans Firebase) ────────── */
+        const DEMO = [
+            { id: 'd1', nom: 'Kouassi Jean', titre: 'Plombier professionnel', categorie: 'Plomberie', description: 'Plombier avec 10 ans d\'expérience à Abidjan. Réparation de fuites, installation sanitaire complète, débouchage urgence. Disponible 7j/7.', telephone: '+225 07 00 11 22', userId: 'demo1' },
+            { id: 'd2', nom: 'Diallo Mamadou', titre: 'Électricien certifié', categorie: 'Électricité', description: 'Installation électrique résidentielle et commerciale. Tableau de distribution, dépannage urgent, mise aux normes. Devis gratuit.', telephone: '+225 05 44 55 66', userId: 'demo2' },
+            { id: 'd3', nom: 'N\'Guessan Paul', titre: 'Menuisier ébéniste', categorie: 'Menuiserie', description: 'Fabrication meubles sur mesure, portes, fenêtres, parquets. Bois massif et dérivés. Livraison et pose incluses.', telephone: '+225 01 77 88 99', userId: 'demo3' },
+            { id: 'd4', nom: 'Traoré Awa', titre: 'Peintre décorateur', categorie: 'Peinture', description: 'Peinture intérieure et extérieure, enduit décoratif, ravalement de façade. Couleurs personnalisées. Résultat garanti.', telephone: '+225 07 33 44 55', userId: 'demo4' },
+            { id: 'd5', nom: 'Bamba Issouf', titre: 'Technicien Climatisation', categorie: 'Climatisation', description: 'Installation et entretien de climatiseurs toutes marques. Recharge gaz, nettoyage, dépannage. Service rapide et propre.', telephone: '+225 05 22 11 00', userId: 'demo5' },
+            { id: 'd6', nom: 'Koné Ibrahim', titre: 'Maçon général', categorie: 'Maçonnerie', description: 'Maçonnerie générale, construction, rénovation, carrelage, crépissage. Travaux soignés et devis honnêtes. 15 ans d\'expérience.', telephone: '+225 01 66 77 88', userId: 'demo6' },
+        ];
+
+        const CATS_META = {
+            'Plomberie': { icon: '🚿', bg: '#DBEAFE' },
+            'Électricité': { icon: '⚡', bg: '#FEF9C3' },
+            'Menuiserie': { icon: '🪚', bg: '#FEF3C7' },
+            'Peinture': { icon: '🎨', bg: '#FCE7F3' },
+            'Climatisation': { icon: '❄️', bg: '#CFFAFE' },
+            'Maçonnerie': { icon: '🧱', bg: '#FEE2E2' },
+            'Autre': { icon: '🔧', bg: '#F3F4F6' },
+        };
+
+        /* ─── SCREEN NAVIGATION ─────────────────────────── */
+        function showScreen(id) {
+            const prev = document.querySelector('.screen.active');
+            if (prev) { prev.classList.add('prev'); setTimeout(() => prev.classList.remove('active', 'prev'), 380); }
+            const next = document.getElementById(id);
+            next.classList.add('active');
+            activeScreen = id;
+        }
+
+        function goBack() {
+            if (currentUser?.role === 'artisan') showScreen('artisanDash');
+            else showScreen('home');
+        }
+        function goAddService() { showScreen('addService'); }
+        function showHome() {
+            if (currentUser?.role === 'artisan') showScreen('artisanDash');
+            else showScreen('home');
+        }
+        function goProfile() {
+            fillProfile();
+            showScreen('profile');
+        }
+
+        /* ─── AUTH ──────────────────────────────────────── */
+        function switchTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('tabLogin').classList.toggle('on', isLogin);
+            document.getElementById('tabRegister').classList.toggle('on', !isLogin);
+            document.getElementById('loginForm').style.display = isLogin ? 'flex' : 'none';
+            document.getElementById('registerForm').style.display = isLogin ? 'none' : 'flex';
+        }
+
+        function setRole(r) {
+            currentRole = r;
+            document.getElementById('roleClient').classList.toggle('on', r === 'client');
+            document.getElementById('roleArtisan').classList.toggle('on', r === 'artisan');
+        }
+
+        async function doLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pwd = document.getElementById('loginPwd').value;
+            if (!email || !pwd) { toast('Remplissez tous les champs', 'error'); return; }
+
+            const btn = document.getElementById('loginBtn');
+            btn.innerHTML = '<span class="spinner"></span>'; btn.classList.add('btn-loading');
+
+            try {
+                if (!window.auth) {
+                    throw new Error('Firebase non disponible. Vérifier votre connexion internet ou contacter le support.');
+                }
+
+                const cred = await window.auth.signInWithEmailAndPassword(email, pwd);
+                const snap = await window.db.collection('users').doc(cred.user.uid).get();
+
+                if (!snap.exists) {
+                    throw new Error('Profil utilisateur non trouvé. Veuillez contacter le support.');
+                }
+
+                currentUser = { uid: cred.user.uid, ...snap.data() };
+                console.log('✅ Connexion réussie :', currentUser.email);
+                afterLogin();
+            } catch (e) {
+                const errorMsg = friendlyError(e?.code || e?.message);
+                console.error('❌ Erreur login:', e);
+                toast(errorMsg, 'error');
+            } finally {
+                btn.innerHTML = 'Se connecter';
+                btn.classList.remove('btn-loading');
+            }
+        }
+
+        async function doRegister() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const tel = document.getElementById('regTel').value.trim();
+            const pwd = document.getElementById('regPwd').value;
+
+            if (!name || !email || !tel || !pwd) {
+                toast('Remplissez tous les champs', 'error');
+                return;
+            }
+            if (pwd.length < 6) {
+                toast('Mot de passe : 6 caractères minimum', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('registerBtn');
+            btn.innerHTML = '<span class="spinner"></span>';
+            btn.classList.add('btn-loading');
+
+            try {
+                if (!window.auth || !window.db) {
+                    throw new Error('Firebase non disponible. Vérifier votre connexion internet ou contacter le support.');
+                }
+
+                const cred = await window.auth.createUserWithEmailAndPassword(email, pwd);
+                const userData = {
+                    nom: name,
+                    email,
+                    telephone: tel,
+                    role: currentRole,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                await window.db.collection('users').doc(cred.user.uid).set(userData);
+                currentUser = { uid: cred.user.uid, ...userData };
+
+                console.log('✅ Compte créé :', email);
+                toast('Compte créé avec succès !', 'success');
+                afterLogin();
+            } catch (e) {
+                const errorMsg = friendlyError(e?.code || e?.message);
+                console.error('❌ Erreur signup:', e);
+                toast(errorMsg, 'error');
+            } finally {
+                btn.innerHTML = 'Créer mon compte';
+                btn.classList.remove('btn-loading');
+            }
+        }
+
+        function doLogout() {
+            if (window.auth) window.auth.signOut().catch(() => { });
+            currentUser = null;
+            myServices = [];
+            showScreen('auth');
+            toast('Déconnecté');
+        }
+
+        function afterLogin() {
+            if (currentUser.role === 'artisan') {
+                document.getElementById('artName').textContent = currentUser.nom.split(' ')[0];
+                document.getElementById('artAvatar').textContent = currentUser.nom.charAt(0).toUpperCase();
+                loadMyServices();
+                showScreen('artisanDash');
+            } else {
+                document.getElementById('homeUserName').textContent = currentUser.nom.split(' ')[0];
+                document.getElementById('homeAvatar').textContent = currentUser.nom.charAt(0).toUpperCase();
+                loadServices();
+                showScreen('home');
+            }
+        }
+
+        function friendlyError(errorCode) {
+            // Map des erreurs Firebase vers messages français
+            const map = {
+                'auth/user-not-found': 'Aucun compte avec cet email',
+                'auth/wrong-password': 'Mot de passe incorrect',
+                'auth/email-already-in-use': 'Cet email est déjà utilisé',
+                'auth/invalid-email': 'Email invalide',
+                'auth/weak-password': 'Mot de passe trop faible (minimum 6 caractères)',
+                'auth/network-request-failed': 'Pas de connexion internet - vérifiez votre WiFi/données',
+                'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
+                'auth/operation-not-allowed': 'Authentification non disponible. Contactez le support.',
+                'permission-denied': 'Vous n\'avez pas la permission d\'accéder à ces données',
+                'unavailable': 'Service Firebase indisponible. Réessayez plus tard.',
+                'failed-precondition': 'Firebase n\'est pas correctement configuré',
+            };
+
+            // Message personnalisé ou message générique
+            const msg = map[errorCode] || `Erreur : ${errorCode || 'inconnue'}. Vérifiez votre connexion.`;
+            return msg;
+        }
+
+        /* ─── LOAD SERVICES ─────────────────────────────── */
+        async function loadServices() {
+            try {
+                if (window.db) {
+                    const snap = await window.db.collection('services').orderBy('createdAt', 'desc').get();
+                    allServices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (!allServices.length) allServices = DEMO; // fallback démo
+                } else {
+                    allServices = DEMO;
+                }
+            } catch {
+                allServices = DEMO;
+            }
+            renderServices(allServices);
+        }
+
+        async function loadMyServices() {
+            if (!currentUser) return;
+            try {
+                if (window.db && currentUser.uid) {
+                    const snap = await window.db.collection('services').where('userId', '==', currentUser.uid).get();
+                    myServices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                }
+            } catch { myServices = []; }
+            renderMyServices();
+        }
+
+        /* ─── FILTER ────────────────────────────────────── */
+        function filterCat(cat, el) {
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('on'));
+            el.classList.add('on');
+            activeCat = cat;
+            filterServices();
+        }
+
+        function filterServices() {
+            const q = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            const filtered = allServices.filter(s => {
+                const matchCat = !activeCat || s.categorie === activeCat;
+                const searchIn = (s.titre + s.nom + s.description + s.categorie).toLowerCase();
+                const matchQ = !q || searchIn.includes(q);
+                return matchCat && matchQ;
+            });
+            renderServices(filtered);
+        }
+
+        /* ─── RENDER SERVICES ───────────────────────────── */
+        function renderServices(list) {
+            const el = document.getElementById('servicesList');
+            const ct = document.getElementById('svcCount');
+            ct.textContent = list.length + ' artisan' + (list.length > 1 ? 's' : '');
+
+            if (!list.length) {
+                el.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><h3>Aucun résultat</h3><p>Essayez un autre mot-clé ou une autre catégorie.</p></div>`;
+                return;
+            }
+
+            el.innerHTML = list.map((s, i) => {
+                const meta = CATS_META[s.categorie] || CATS_META['Autre'];
+                const name = s.titre || s.nom;
+                return `<div class="service-card" style="animation-delay:${i * 0.04}s" onclick="openDetail('${s.id}')">
+      <div class="svc-icon" style="background:${meta.bg}">${meta.icon}</div>
+      <div class="svc-body">
+        <div class="svc-name">${s.nom}</div>
+        <div class="svc-cat">${s.categorie}</div>
+        <div class="svc-desc">${s.description}</div>
+      </div>
+      <div class="svc-actions">
+        <button class="icon-btn icon-btn-green" onclick="event.stopPropagation();callNum('${s.telephone}')" title="Appeler">📞</button>
+        <button class="icon-btn icon-btn-wa"    onclick="event.stopPropagation();waNum('${s.telephone}')"   title="WhatsApp">💬</button>
+      </div>
+    </div>`;
+            }).join('');
+        }
+
+        /* ─── RENDER MY SERVICES ────────────────────────── */
+        function renderMyServices() {
+            const el = document.getElementById('myList');
+            document.getElementById('myCount').textContent = myServices.length;
+
+            if (!myServices.length) {
+                el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><h3>Aucun service publié</h3><p>Appuyez sur <strong>Ajouter</strong> pour publier votre premier service.</p></div>`;
+                return;
+            }
+
+            el.innerHTML = myServices.map((s, i) => {
+                const meta = CATS_META[s.categorie] || CATS_META['Autre'];
+                return `<div class="my-card" style="margin-bottom:12px;animation-delay:${i * 0.04}s">
+      <div class="my-card-head">
+        <div class="my-card-icon" style="background:${meta.bg}">${meta.icon}</div>
+        <div class="my-card-info">
+          <h3>${s.titre || s.nom}</h3>
+          <p>${s.description}</p>
+        </div>
+        <button class="del-btn" onclick="deleteService('${s.id}')">✕</button>
+      </div>
+    </div>`;
+            }).join('');
+        }
+
+        /* ─── PUBLISH SERVICE ───────────────────────────── */
+        async function publishService() {
+            const titre = document.getElementById('svcTitle').value.trim();
+            const cat = document.getElementById('svcCat').value;
+            const desc = document.getElementById('svcDesc').value.trim();
+            const tel = document.getElementById('svcTel').value.trim() || currentUser?.telephone || '';
+
+            if (!titre || !desc) { toast('Remplissez le titre et la description', 'error'); return; }
+
+            const btn = document.getElementById('publishBtn');
+            btn.innerHTML = '<span class="spinner"></span>'; btn.classList.add('btn-loading');
+
+            const data = {
+                nom: currentUser.nom,
+                titre,
+                categorie: cat,
+                description: desc,
+                telephone: tel,
+                userId: currentUser.uid || 'demo',
+                createdAt: firebase.firestore ? firebase.firestore.FieldValue.serverTimestamp() : new Date().toISOString()
+            };
+
+            try {
+                let id = 'local_' + Date.now();
+                if (window.db && currentUser.uid) {
+                    const ref = await window.db.collection('services').add(data);
+                    id = ref.id;
+                }
+                const svc = { id, ...data };
+                myServices.unshift(svc);
+                allServices.unshift(svc);
+                document.getElementById('svcTitle').value = '';
+                document.getElementById('svcDesc').value = '';
+                document.getElementById('svcTel').value = '';
+                toast('Service publié !', 'success');
+                renderMyServices();
+                showScreen('artisanDash');
+            } catch (e) {
+                toast('Erreur lors de la publication', 'error');
+                console.error(e);
+            } finally {
+                btn.innerHTML = 'Publier mon service ✓'; btn.classList.remove('btn-loading');
+            }
+        }
+
+        /* ─── DELETE SERVICE ────────────────────────────── */
+        async function deleteService(id) {
+            try {
+                if (window.db && !id.startsWith('local_')) await window.db.collection('services').doc(id).delete();
+                myServices = myServices.filter(s => s.id !== id);
+                allServices = allServices.filter(s => s.id !== id);
+                renderMyServices();
+                toast('Service supprimé');
+            } catch { toast('Erreur lors de la suppression', 'error'); }
+        }
+
+        /* ─── CONTACT ────────────────────────────────────── */
+        function callNum(tel) {
+            window.location.href = 'tel:' + tel.replace(/\s/g, '');
+        }
+        function waNum(tel) {
+            const num = tel.replace(/[\s+\-()]/g, '');
+            window.open('https://wa.me/' + num, '_blank');
+        }
+
+        /* ─── DETAIL MODAL ──────────────────────────────── */
+        function openDetail(id) {
+            const s = allServices.find(x => x.id === id);
+            if (!s) return;
+            const meta = CATS_META[s.categorie] || CATS_META['Autre'];
+            document.getElementById('detAva').style.background = meta.bg;
+            document.getElementById('detAva').textContent = meta.icon;
+            document.getElementById('detName').textContent = s.nom;
+            document.getElementById('detBadge').textContent = s.categorie;
+            document.getElementById('detTel').textContent = s.telephone;
+            document.getElementById('detDesc').textContent = s.description;
+            document.getElementById('detCall').onclick = () => callNum(s.telephone);
+            document.getElementById('detWa').onclick = () => waNum(s.telephone);
+            document.getElementById('detailOverlay').classList.add('open');
+        }
+        function closeDetail(e) {
+            if (!e || e.target === document.getElementById('detailOverlay'))
+                document.getElementById('detailOverlay').classList.remove('open');
+        }
+
+        /* ─── PROFILE ────────────────────────────────────── */
+        function fillProfile() {
+            if (!currentUser) return;
+            document.getElementById('profileAva').textContent = currentUser.nom?.charAt(0).toUpperCase() || 'U';
+            document.getElementById('profileName').textContent = currentUser.nom || '—';
+            document.getElementById('profileEmail').textContent = currentUser.email || '—';
+            document.getElementById('profileTel').textContent = currentUser.telephone || '—';
+            document.getElementById('profileBadge').textContent = currentUser.role === 'artisan' ? '🔧 Artisan' : '👤 Client';
+        }
+
+        /* ─── TOAST ──────────────────────────────────────── */
+        let _toastTimer;
+        function toast(msg, type = '') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast' + (type ? ' ' + type : '');
+            el.classList.add('show');
+            clearTimeout(_toastTimer);
+            _toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        /* ─── PWA INSTALL ────────────────────────────────── */
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').style.display = 'flex';
+        });
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                document.getElementById('installBanner').style.display = 'none';
+                toast('Application installée !', 'success');
+            }
+            deferredPrompt = null;
+        }
+        window.addEventListener('appinstalled', () => {
+            document.getElementById('installBanner').style.display = 'none';
+        });
+
+        /* ─── OFFLINE DETECTION ──────────────────────────── */
+        function updateOnlineStatus() {
+            document.getElementById('offlineBar').classList.toggle('show', !navigator.onLine);
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        /* ─── FIREBASE AUTH STATE ────────────────────────── */
+        if (window.auth) {
+            window.auth.onAuthStateChanged(async user => {
+                if (user && activeScreen === 'auth') {
+                    try {
+                        const snap = await window.db.collection('users').doc(user.uid).get();
+                        if (snap.exists) { currentUser = { uid: user.uid, ...snap.data() }; afterLogin(); }
+                    } catch (e) { console.warn('[Auth] Erreur récupération profil:', e); }
+                }
+            });
+        }
+
+        /* ─── SERVICE WORKER ─────────────────X────────────── */
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('[SW] Enregistré :', reg.scope))
+                    .catch(err => console.warn('[SW] Échec :', err));
+            });
+        }
+
+        /* ─── INIT ───────────────────────────────────────── */
+        document.getElementById('splashBtn').addEventListener('click', () => {
+            document.getElementById('splash').classList.add('hide');
+            setTimeout(() => {
+                document.getElementById('splash').style.display = 'none';
+                showScreen('auth');
+            }, 500);
+        });
+
+    </script>
+</body>
+
+</html>

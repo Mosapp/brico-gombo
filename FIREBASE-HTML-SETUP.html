@@ -1,0 +1,41 @@
+<!-- ========================================
+     FIREBASE INTEGRATION - index.html
+     ======================================== -->
+
+<!-- Ajouter ces scripts AVANT la balise </body> -->
+
+<!-- Firebase SDK (version compatible) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<!-- Configuration Firebase -->
+<script type="module">
+    // Charger les variables d'environnement
+    // Note : En production, utiliser un bundle builder (Vite, Webpack)
+    // Pour la démo, vous pouvez charger directement depuis .env.local
+    
+    // ⚠️ Alternative : Charger en dur (moins sécurisé en développement)
+    // const firebaseConfig = {
+    //     apiKey: "...",
+    //     authDomain: "...",
+    //     etc...
+    // };
+    // firebase.initializeApp(firebaseConfig);
+</script>
+
+<!-- Utilitaires Firebase -->
+<script type="module" src="./firebase-utils.js"></script>
+
+<!-- Application principale -->
+<script type="module" src="./main.js"></script>
+
+<!-- Service Worker -->
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/app.js')
+            .then(reg => console.log('✅ Service Worker enregistré'))
+            .catch(err => console.log('❌ Erreur Service Worker:', err));
+    }
+</script>

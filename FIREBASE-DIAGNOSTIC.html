@@ -1,0 +1,268 @@
+<!-- 🔧 DIAGNOSTIC FIREBASE - À ouvrir dans le navigateur -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Diagnostic Firebase</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'DM Sans', sans-serif;
+            background: #f5f1ea;
+            padding: 20px;
+            color: #1c1917;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        h1 { font-size: 24px; margin-bottom: 20px; color: #2D6A4F; }
+        .test-item {
+            padding: 16px;
+            margin: 12px 0;
+            border-radius: 8px;
+            border-left: 4px solid #ddd;
+            background: #f9f8f7;
+        }
+        .test-item.pass {
+            border-left-color: #40916c;
+            background: #D8F3DC;
+        }
+        .test-item.fail {
+            border-left-color: #d62828;
+            background: #FEE2E2;
+        }
+        .test-item h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .test-item p {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #57534E;
+        }
+        .code {
+            background: #2D3436;
+            color: #00ff00;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 8px 0;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        button {
+            background: #2D6A4F;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 12px 0;
+        }
+        button:hover { background: #1d4a33; }
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Diagnostic Firebase</h1>
+        
+        <div class="actions">
+            <button onclick="runDiagnostics()">Exécuter le diagnostic</button>
+            <button onclick="testLogin()">Tester la connexion</button>
+            <button onclick="openConsole()">Ouvrir Console (F12)</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+        const results = document.getElementById('results');
+
+        function addResult(title, pass, message, code = '') {
+            const item = document.createElement('div');
+            item.className = `test-item ${pass ? 'pass' : 'fail'}`;
+            item.innerHTML = `
+                <h3>${pass ? '✅' : '❌'} ${title}</h3>
+                <p>${message}</p>
+                ${code ? `<div class="code">${code}</div>` : ''}
+            `;
+            results.appendChild(item);
+        }
+
+        function runDiagnostics() {
+            results.innerHTML = '<h2 style="margin-bottom: 12px;">📋 Résultats du diagnostic...</h2>';
+
+            // Test 1: Firebase SDK chargé
+            try {
+                if (typeof firebase !== 'undefined') {
+                    addResult('Firebase SDK', true, 'Firebase SDK chargé correctement');
+                } else {
+                    throw new Error('Firebase n\'est pas défini');
+                }
+            } catch (e) {
+                addResult('Firebase SDK', false, 'Firebase SDK non chargé: ' + e.message);
+                return;
+            }
+
+            // Test 2: Configuration
+            const config = {
+                apiKey: "AIzaSyDcYeNymvdF6GElb-T3oJJw4gftKMAUfks",
+                authDomain: "bricogombo.firebaseapp.com",
+                projectId: "bricogombo",
+                storageBucket: "bricogombo.firebasestorage.app",
+                messagingSenderId: "270102415145",
+                appId: "1:270102415145:web:5b7ce417ece3d729f91938"
+            };
+            addResult('Configuration Firebase', true, 'Configuration présente', `projectId: ${config.projectId}`);
+
+            // Test 3: Initialisation
+            try {
+                const app = firebase.initializeApp(config);
+                addResult('Initialisation Firebase', true, 'Firebase initialisé avec succès');
+            } catch (e) {
+                if (e.code === 'app/duplicate-app') {
+                    addResult('Initialisation Firebase', true, 'Firebase déjà initialisé (normal)');
+                } else {
+                    addResult('Initialisation Firebase', false, 'Erreur: ' + e.message);
+                    return;
+                }
+            }
+
+            // Test 4: Auth
+            try {
+                const auth = firebase.auth();
+                if (auth) {
+                    addResult('Auth Module', true, 'Module Auth disponible');
+                    const user = auth.currentUser;
+                    addResult('Utilisateur connecté', user ? true : false, 
+                        user ? `Connecté en tant que: ${user.email}` : 'Aucun utilisateur connecté (normal)');
+                } else {
+                    throw new Error('Auth non disponible');
+                }
+            } catch (e) {
+                addResult('Auth Module', false, 'Erreur Auth: ' + e.message);
+            }
+
+            // Test 5: Firestore
+            try {
+                const db = firebase.firestore();
+                if (db) {
+                    addResult('Firestore Module', true, 'Module Firestore disponible');
+                } else {
+                    throw new Error('Firestore non disponible');
+                }
+            } catch (e) {
+                addResult('Firestore Module', false, 'Erreur Firestore: ' + e.message);
+            }
+
+            // Test 6: Connectivité réseau
+            try {
+                fetch('https://www.google.com/favicon.ico', { mode: 'no-cors' })
+                    .then(() => addResult('Connectivité réseau', true, 'Connexion internet OK'))
+                    .catch(() => addResult('Connectivité réseau', false, 'Pas de connexion internet'));
+            } catch (e) {
+                addResult('Connectivité réseau', false, 'Impossible de tester: ' + e.message);
+            }
+
+            console.log('✅ Diagnostic terminé');
+        }
+
+        function testLogin() {
+            console.clear();
+            console.log('%c🔐 Test de connexion Firebase', 'font-size: 16px; font-weight: bold; color: #2D6A4F;');
+            
+            // Ouvrir un prompt pour email
+            const email = prompt('Email pour tester (ex: test@example.com):');
+            if (!email) return;
+
+            const pwd = prompt('Mot de passe (6+ caractères):');
+            if (!pwd) return;
+
+            const status = document.createElement('div');
+            status.className = 'test-item';
+            status.innerHTML = '<p>⏳ Test en cours...</p>';
+            results.appendChild(status);
+
+            try {
+                const auth = firebase.auth();
+                const db = firebase.firestore();
+
+                // Essayer de créer un compte test
+                auth.createUserWithEmailAndPassword(email, pwd)
+                    .then(cred => {
+                        console.log('✅ Compte créé:', cred.user.uid);
+                        
+                        // Essayer de créer un document Firestore
+                        return db.collection('test').doc('diagnostic').set({
+                            timestamp: new Date(),
+                            message: 'Test de diagnostic',
+                            userId: cred.user.uid
+                        });
+                    })
+                    .then(() => {
+                        status.className = 'test-item pass';
+                        status.innerHTML = `<h3>✅ Test réussi!</h3>
+                            <p>Firebase fonctionne correctement:</p>
+                            <ul>
+                                <li>✅ Création de compte OK</li>
+                                <li>✅ Écriture en Firestore OK</li>
+                                <li>✅ Configuration correcte</li>
+                            </ul>
+                            <p style="margin-top: 12px; font-size: 12px; color: #57534E;">
+                                Vous pouvez maintenant essayer de vous inscrire sur l'app réelle.
+                            </p>`;
+                        console.log('✅ Tous les tests passés!');
+                    })
+                    .catch(err => {
+                        status.className = 'test-item fail';
+                        status.innerHTML = `<h3>❌ Erreur Firebase</h3>
+                            <p><strong>Code erreur:</strong> ${err.code}</p>
+                            <p><strong>Message:</strong> ${err.message}</p>
+                            <p style="margin-top: 12px; font-size: 12px;">
+                                <strong>Actions:</strong><br>
+                                1. Vérifier la console (F12) pour plus de détails<br>
+                                2. Vérifier la connexion internet<br>
+                                3. Vérifier que Firebase est configuré correctement<br>
+                                4. Vérifier les Security Rules dans Firebase Console
+                            </p>`;
+                        console.error('❌ Erreur:', err);
+                    });
+            } catch (e) {
+                status.className = 'test-item fail';
+                status.innerHTML = `<h3>❌ Erreur</h3><p>${e.message}</p>`;
+                console.error(e);
+            }
+        }
+
+        function openConsole() {
+            alert('Appuyez sur F12 ou clic-droit → Inspecteur pour ouvrir la console');
+        }
+
+        // Diagnostic automatique au chargement
+        window.addEventListener('load', () => {
+            console.clear();
+            console.log('%c🔥 Bienvenue sur le diagnostic Firebase Brico Gombo!', 
+                'font-size: 16px; font-weight: bold; color: #2D6A4F;');
+            console.log('Cliquez sur "Exécuter le diagnostic" pour commencer');
+        });
+    </script>
+</body>
+</html>

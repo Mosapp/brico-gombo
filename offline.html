@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2D6A4F">
+    <title>Hors-ligne — Brico Gombo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #2D6A4F;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+            opacity: .85;
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        p {
+            font-size: 15px;
+            line-height: 1.6;
+            opacity: .75;
+            max-width: 280px;
+            margin-bottom: 32px;
+        }
+
+        button {
+            background: #fff;
+            color: #2D6A4F;
+            border: none;
+            padding: 16px 40px;
+            border-radius: 50px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:active {
+            transform: scale(.97);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="icon">📡</div>
+    <h1>Vous êtes hors-ligne</h1>
+    <p>Vérifiez votre connexion internet et réessayez. Les données en cache restent disponibles.</p>
+    <button onclick="location.reload()">Réessayer</button>
+</body>
+
+</html>
